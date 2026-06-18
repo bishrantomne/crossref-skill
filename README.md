@@ -147,7 +147,18 @@ git pull
 - Claude Code (CLI, desktop, or IDE)
 - Node.js 18+
 - git (only if you let it clone a repo for you)
-- Playwright is used from each target repo's own `node_modules`, so no global install is needed.
+
+**Playwright (automatic)**
+Verification uses each target repo's own Playwright. The chromium browser it needs is **installed automatically the first time you run a verification** (a one-time ~280MB download into a shared cache, reused by every repo on the same Playwright version). You don't have to do anything.
+
+Want to pre-install it during setup instead? Re-run the installer with a flag:
+```powershell
+./install.ps1 --with-browsers     # Windows
+```
+```bash
+./install.sh --with-browsers      # macOS / Linux
+```
+Or manually, from inside a target repo: `npx playwright install chromium`.
 
 **Under the hood**
 1. **Resolve** the `@mention` against `repos.json`.

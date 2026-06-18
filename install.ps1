@@ -28,5 +28,15 @@ if ($backup) { Copy-Item $backup $reposDst -Force }
 Write-Host ""
 Write-Host "Installed crossref skill -> $skillDst"
 Write-Host "Installed cross-ref agent -> $agentDst"
+
+# Optional: pre-install the Playwright chromium browser used by verify.mjs.
+# (By default the browser auto-installs the first time you run a verification.)
+if ($args -contains "--with-browsers") {
+  Write-Host ""
+  Write-Host "Pre-installing Playwright chromium (~280MB)..."
+  npx --yes playwright install chromium
+}
+
 Write-Host ""
 Write-Host "Next: edit $reposDst to set your local repo paths, then restart Claude Code and type /crossref"
+Write-Host "Playwright: the browser auto-installs on first verify. To pre-install now, re-run: ./install.ps1 --with-browsers"

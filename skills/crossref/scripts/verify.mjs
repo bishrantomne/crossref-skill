@@ -15,6 +15,7 @@
 // Exit code 0 = all expectations met, 1 = failure. Console errors/pageerrors are reported.
 
 import { createRequire } from "node:module";
+import { execSync } from "node:child_process";
 import path from "node:path";
 
 const argv = process.argv.slice(2);
@@ -47,8 +48,26 @@ try {
   process.exit(2);
 }
 
+// Launch chromium; if the browser binary is missing, auto-install the version
+// pinned by THIS repo's playwright (one-time) and retry once.
+async function launchChromium() {
+  try {
+    return await chromium.launch();
+  } catch (e) {
+    if (!/Executable doesn't exist|playwright install/i.test(e.message)) throw e;
+    console.log("Playwright browser not found — installing chromium for this repo (one-time, ~280MB)...");
+    try {
+      execSync("npx --yes playwright install chromium", { cwd: path.resolve(repoArg), stdio: "inherit" });
+    } catch {
+      console.error(`Auto-install failed. Run manually: cd "${repoArg}" && npx playwright install chromium`);
+      throw e;
+    }
+    return await chromium.launch();
+  }
+}
+
 const errors = [];
-const browser = await chromium.launch();
+const browser = await launchChromium();
 const page = await browser.newPage();
 page.on("console", (m) => { if (m.type() === "error") errors.push(`console.error: ${m.text()}`); });
 page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));

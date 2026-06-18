@@ -69,6 +69,7 @@ node "<scripts path>/verify.mjs" "<targetRepoPath>" <baseURL> <route> --expect "
 ```
 - `baseURL` = the repo's dev URL from `repos.json` (e.g. `http://localhost:8080`).
 - If the dev server isn't running, tell the user to start it (`bun dev` / `npm run dev`) — on Claude Code, suggest the `! ` prefix so its output lands in the session.
+- The first verification in a given repo may pause to auto-install the Playwright chromium browser (~280MB, one-time per Playwright version). `verify.mjs` handles this itself; just let it finish.
 - Use `--expect` for text that should appear, `--click "<selector>"` to exercise an interaction, `--shot` to capture a screenshot you can compare against the source app's same route. Report PASS/FAIL and any console/page errors the verifier surfaces.
 - Run from PowerShell on Windows. If you must use git-bash, prefix with `MSYS_NO_PATHCONV=1` so a leading-`/` route argument isn't mangled into a Windows path.
 
