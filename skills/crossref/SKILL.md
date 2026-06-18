@@ -30,6 +30,8 @@ The user may write `@<repo>`, plain names, aliases, or ports ("8080"), or just s
 ## Step 0 — Load the registry
 Read `repos.json` (sits next to this file in the skill folder). It maps repo names + aliases → local paths and records folder conventions. Resolve the repo(s) the user named.
 
+**Conventions are per-repo.** Each repo MAY carry its own `conventions` block; merge it over the top-level `conventions` defaults and use the merged result for THAT repo. Repos with different layouts (different routes file, history location, styles path, no store, etc.) rely on this. Never assume one repo's layout for another — read the merged conventions first.
+
 If a needed repo's `path` is empty, STOP and tell the user, offering to either clone it (`git clone <url>` from `repos.json`) or take a path they provide. Then write that path back into `repos.json` so it's remembered.
 
 ## Step 1 — Parse the request into the four parts

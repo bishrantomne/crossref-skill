@@ -87,22 +87,29 @@ Edit `~/.claude/skills/crossref/repos.json` and fill in the local `path` for eac
       "path": "C:\\Users\\you\\render-companion",   // Windows
       "url":  "https://github.com/ahtisham-omne/render-companion.git",
       "dev":  "http://localhost:8080/",
-      "aliases": ["render", "companion", "rc", "8080"]
+      "aliases": ["render", "companion", "rc", "cycle count", "8080"]
     },
-    "radiant-stockpile": {
-      "path": "/Users/you/radiant-stockpile",        // macOS/Linux
-      "url":  "https://github.com/ahtisham-omne/radiant-stockpile.git",
+    "Inventory-Movement-Web": {
+      "path": "/Users/you/Inventory-Movement-Web",   // macOS/Linux
+      "url":  "https://github.com/ahtisham-omne/Inventory-Movement-Web.git",
       "dev":  "http://localhost:8081/",
-      "aliases": ["radiant", "stockpile", "rs", "8081"]
+      "aliases": ["inventory", "movement", "inventory movement", "imw", "8081"],
+      "conventions": {                               // per-repo override (layout differs)
+        "routes":  "src/app/routes.tsx",
+        "history": ".lovable/memory",
+        "styles":  ["src/index.css"],
+        "store":   ""
+      }
     }
   }
 }
 ```
 
 - Add as many repos as you like — the skill isn't hard-coded to any.
-- `aliases` let you say `@render`, `8080`, etc.
+- `aliases` let you say `@render`, `8080`, or a friendly name like `cycle count`.
 - Leave `path` empty and the skill will offer to clone it on first reference.
-- `conventions` tells the skill where components/hooks/assets/tokens/history live; adjust for non-Lovable layouts.
+- `conventions` (top-level) tells the skill where components/hooks/assets/tokens/history live.
+- **Per-repo `conventions`:** any repo can include its own `conventions` block — it's *merged over* the top-level defaults. Use it when a repo's layout differs (different routes file, history location, no store, etc.), so each repo is searched correctly.
 
 ### Already have the repo cloned locally? Just register its path
 

@@ -1,21 +1,30 @@
 {
-  "$comment": "Registry of LOCAL repos the crossref skill knows about. Fill in `path` for each repo you have cloned locally. Aliases let you refer to a repo loosely (e.g. 'render', '8080'). The installer will NOT overwrite an existing repos.json, so your machine-specific paths are safe across updates.",
+  "$comment": "Registry of LOCAL repos the crossref skill knows about. Fill in `path` for each repo you have cloned locally. `aliases` = loose names you can reference (incl. friendly names). A repo MAY include its own `conventions` block, which is merged over the top-level defaults — use it when a repo's layout differs. The installer will NOT overwrite an existing repos.json, so your machine-specific paths are safe across updates.",
   "repos": {
     "render-companion": {
       "path": "",
       "url": "https://github.com/ahtisham-omne/render-companion.git",
       "dev": "http://localhost:8080/",
-      "aliases": ["render", "companion", "rc", "8080"]
+      "aliases": ["render", "companion", "rc", "cycle count", "8080"]
     },
-    "radiant-stockpile": {
+    "Inventory-Movement-Web": {
       "path": "",
-      "url": "https://github.com/ahtisham-omne/radiant-stockpile.git",
+      "url": "https://github.com/ahtisham-omne/Inventory-Movement-Web.git",
       "dev": "http://localhost:8081/",
-      "aliases": ["radiant", "stockpile", "rs", "8081"]
+      "aliases": ["inventory", "movement", "inventory movement", "imw", "8081"],
+      "conventions": {
+        "$comment": "Example per-repo override — this repo's layout differs from the defaults below.",
+        "ui": ["src/app/components/ui", "src/components/ui"],
+        "routes": "src/app/routes.tsx",
+        "styles": ["src/index.css"],
+        "tokens": ["tailwind.config.ts", "src/index.css"],
+        "history": ".lovable/memory",
+        "store": ""
+      }
     }
   },
   "conventions": {
-    "$comment": "Where things live in these Lovable/Vite/React/shadcn apps. Used to scope searches by dimension. Adjust for other project layouts.",
+    "$comment": "Default layout for these Lovable/Vite/React/shadcn apps. A repo's own `conventions` block overrides these keys. Adjust for other project layouts.",
     "components": "src/app/components",
     "ui": "src/app/components/ui",
     "hooks": "src/hooks",
