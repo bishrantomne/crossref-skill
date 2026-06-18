@@ -89,6 +89,30 @@ You can ask for **just one** ("only the logic, not the styling") and it stays in
 
 ---
 
+## 🧭 While you're working: reference another module
+
+You don't switch projects or copy files by hand. Stay in the project you're building and pull from any other registered repo in one line.
+
+- **Your current project is always the target.** Whatever repo you're working in is where changes land.
+- **Reference the source with `@`.** Use `@render-companion`, a nickname (`@cycle-count`), or just the name.
+- **Be as specific as you want.** Point at a feature, a component, a hook, a page, or a whole module:
+
+```
+/crossref bring @render-companion's PlanAssigneeModal behavior into this form
+/crossref reference @inventory-movement's CreateMovementPage layout for this screen
+/crossref reuse the useEmployees hook from @render-companion here
+```
+
+- **Mix more than one source in a single prompt:**
+
+```
+/crossref build this using the auth from @render-companion and the table layout from @inventory-movement
+```
+
+crossref locates it in the source, copies only what you asked for into your current project, wires up the imports, and verifies it in the browser. The source repo is never touched.
+
+---
+
 <details>
 <summary><h2>⚙️ Configuring repos</h2></summary>
 
