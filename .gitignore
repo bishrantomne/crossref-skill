@@ -1,0 +1,7 @@
+# Playwright verification screenshots
+*.png
+out.png
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.log

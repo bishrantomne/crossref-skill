@@ -1,0 +1,31 @@
+{
+  "$comment": "Registry of LOCAL repos the crossref skill knows about. Fill in `path` for each repo you have cloned locally. Aliases let you refer to a repo loosely (e.g. 'render', '8080'). The installer will NOT overwrite an existing repos.json, so your machine-specific paths are safe across updates.",
+  "repos": {
+    "render-companion": {
+      "path": "",
+      "url": "https://github.com/ahtisham-omne/render-companion.git",
+      "dev": "http://localhost:8080/",
+      "aliases": ["render", "companion", "rc", "8080"]
+    },
+    "radiant-stockpile": {
+      "path": "",
+      "url": "https://github.com/ahtisham-omne/radiant-stockpile.git",
+      "dev": "http://localhost:8081/",
+      "aliases": ["radiant", "stockpile", "rs", "8081"]
+    }
+  },
+  "conventions": {
+    "$comment": "Where things live in these Lovable/Vite/React/shadcn apps. Used to scope searches by dimension. Adjust for other project layouts.",
+    "components": "src/app/components",
+    "ui": "src/app/components/ui",
+    "hooks": "src/hooks",
+    "store": "src/store",
+    "lib": "src/lib",
+    "styles": "src/styles",
+    "routes": "src/app/App.tsx",
+    "supabase": "supabase",
+    "assets": ["src/assets", "public"],
+    "tokens": ["tailwind.config.ts", "src/styles"],
+    "history": ".lovable/plan.md"
+  }
+}
