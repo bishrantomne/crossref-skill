@@ -104,6 +104,30 @@ Edit `~/.claude/skills/crossref/repos.json` and fill in the local `path` for eac
 - Leave `path` empty and the skill will offer to clone it on first reference.
 - `conventions` tells the skill where components/hooks/assets/tokens/history live; adjust for non-Lovable layouts.
 
+### Already have the repo cloned locally? Just register its path
+
+The skill only needs to know **where each repo lives on disk** — that's the `path` field. Two ways to set it:
+
+**A. Just tell Claude (easiest).** In any Claude Code session:
+> add my local render-companion — it's at `C:\Users\me\render-companion`
+
+or simply reference it and let the skill offer to save the path the first time:
+> `/crossref` use the logo from @render-companion
+
+**B. Edit `repos.json` by hand.** Open it:
+- **Windows:** `notepad $env:USERPROFILE\.claude\skills\crossref\repos.json`
+- **macOS / Linux:** `nano ~/.claude/skills/crossref/repos.json`
+
+and set the `path` for each repo to its folder on disk.
+
+**Finding a repo's absolute path** — open a terminal *inside the repo folder* and run:
+- **Windows (PowerShell):** `(Get-Location).Path`
+- **macOS / Linux:** `pwd`
+
+> **JSON path gotcha (Windows):** backslashes must be doubled — `"C:\\Users\\me\\repo"` — or just use forward slashes — `"C:/Users/me/repo"`. macOS/Linux paths are plain: `"/Users/me/repo"`.
+
+That's the whole setup — no per-repo install step. The skill reads `repos.json` each time it runs, so a saved path works immediately in every session and every project.
+
 ---
 
 ## Usage
