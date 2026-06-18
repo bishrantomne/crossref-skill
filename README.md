@@ -1,9 +1,9 @@
 # 🔗 crossref
 
-**Reuse what you've already built — across your projects.**
+**Reuse what you've already built, across your projects.**
 
 Point Claude at another local repo and say *"do it like that one."*
-It finds the feature, copies just the part you want — the **code**, the **styling**, a **logo**, the **colors**, the **behavior** — into the project you're working on, then checks it actually works in the browser.
+It finds the feature and copies just the part you want (the **code**, the **styling**, a **logo**, the **colors**, the **behavior**) into the project you're working on, then checks it actually works in the browser.
 
 > 🔒 Your other projects are only ever *read*. crossref never changes them.
 
@@ -13,12 +13,12 @@ It finds the feature, copies just the part you want — the **code**, the **styl
 
 > **You:** `/crossref` use the logo and color palette from @render-companion
 >
-> **Claude:** finds the logo + theme colors in render-companion → copies the image and color tokens into your current project → fixes the imports → confirms it renders. Done.
+> **Claude:** finds the logo and theme colors in render-companion, copies the image and color tokens into your current project, fixes the imports, and confirms it renders. Done.
 
 Other things you can say:
 
 ```
-/crossref make this search work exactly like render-companion's — just the logic
+/crossref make this search work exactly like render-companion's, just the logic
 /crossref build this page using the same layout as @inventory-movement
 /crossref what colors does render-companion use for buttons?
 ```
@@ -55,10 +55,10 @@ Then restart Claude Code. Type `/crossref` to check it's there.
 
 crossref just needs the **folder path** of each project you want to reuse from.
 
-**Easiest — ask Claude:**
-> add my local render-companion — it's at `C:\Users\me\render-companion`
+**Easiest, ask Claude:**
+> add my local render-companion, it's at `C:\Users\me\render-companion`
 
-**Or edit the file** `~/.claude/skills/crossref/repos.json` and fill in each `path`. (See [Configuring repos](#%EF%B8%8F-configuring-repos) below.)
+**Or edit the file** `~/.claude/skills/crossref/repos.json` and fill in each `path`. See [Configuring repos](#%EF%B8%8F-configuring-repos) below.
 
 ### 3️⃣ Use it
 
@@ -74,14 +74,14 @@ That's it. 🎉
 
 ## 🧩 What you can copy between projects
 
-| Say this… | …and it copies |
+| Say this... | ...and it copies |
 |---|---|
 | "the same **logic / function**" | handlers, data flow, calculations |
 | "the **styling** / look" | Tailwind classes, layout, spacing |
 | "the **behavior**" | clicks, loading/empty states, animations |
 | "the **data hooks**" | react-query / Supabase calls |
 | "the **routes**" | page URLs and params |
-| "the **logo / images / fonts**" | the actual asset files + their imports |
+| "the **logo / images / fonts**" | the actual asset files plus their imports |
 | "the **colors / palette**" | design tokens (theme colors, fonts) |
 | "build it the way it was **intended**" | the *why*, from the repo's notes/plan |
 
@@ -98,15 +98,15 @@ Open `~/.claude/skills/crossref/repos.json` and set the `path` for each repo:
 {
   "repos": {
     "render-companion": {
-      "path": "C:\\Users\\me\\render-companion",     // ← your folder
+      "path": "C:\\Users\\me\\render-companion",     // your folder
       "dev":  "http://localhost:8080/",
-      "aliases": ["render", "cycle count", "8080"]    // ← nicknames you can @mention
+      "aliases": ["render", "cycle count", "8080"]    // nicknames you can @mention
     }
   }
 }
 ```
 
-**Finding a repo's path** — open a terminal *inside the repo folder*:
+**Finding a repo's path:** open a terminal *inside the repo folder* and run:
 - Windows (PowerShell): `(Get-Location).Path`
 - macOS / Linux: `pwd`
 
@@ -124,7 +124,7 @@ Open `~/.claude/skills/crossref/repos.json` and set the `path` for each repo:
 }
 ```
 
-Add as many repos as you like — nothing is hard-coded.
+Add as many repos as you like. Nothing is hard-coded.
 </details>
 
 <details>
@@ -147,7 +147,7 @@ git pull
 - Claude Code (CLI, desktop, or IDE)
 - Node.js 18+
 - git (only if you let it clone a repo for you)
-- Playwright is used from each target repo's own `node_modules` — no global install.
+- Playwright is used from each target repo's own `node_modules`, so no global install is needed.
 
 **Under the hood**
 1. **Resolve** the `@mention` against `repos.json`.
@@ -160,9 +160,9 @@ git pull
 ```
 skills/crossref/SKILL.md     the /crossref workflow
 skills/crossref/repos.json   your repo list
-skills/crossref/scripts/     locate.mjs · verify.mjs
+skills/crossref/scripts/     locate.mjs, verify.mjs
 agents/cross-ref.md          the read-only extractor
-install.ps1 · install.sh     installers
+install.ps1, install.sh      installers
 ```
 </details>
 
