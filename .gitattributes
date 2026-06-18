@@ -1,0 +1,3 @@
+# Keep shell scripts and Node helpers LF so they run on macOS/Linux
+*.sh text eol=lf
+*.mjs text eol=lf
