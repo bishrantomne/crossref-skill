@@ -1,5 +1,7 @@
 {
   "$comment": "Registry of LOCAL repos the crossref skill knows about. Fill in `path` for each repo you have cloned locally. `aliases` = loose names you can reference (incl. friendly names). A repo MAY include its own `conventions` block, which is merged over the top-level defaults — use it when a repo's layout differs. The installer will NOT overwrite an existing repos.json, so your machine-specific paths are safe across updates.",
+  "store": "",
+  "$store": "Optional. Absolute path to a folder holding this machine's crossref memory: past cases, reusable extracts, per-repo analysis, request screenshots and learned patterns. Read it before locating anything and write to it after finishing. Leave empty to skip the feature entirely.",
   "repos": {
     "render-companion": {
       "path": "",

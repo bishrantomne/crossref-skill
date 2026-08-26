@@ -1,6 +1,6 @@
 ---
 name: crossref
-description: Cross-project reference & reuse between local repos in your workspace (any repos listed in repos.json). Like Lovable's cross-project referencing but bound to LOCAL repos. Use when the user names a feature and a repo (often via @mention, e.g. "@render-companion") and wants to find or reuse some dimension of it — code/function, styling, behavior, hooks/data, routes, assets (logo/images/fonts), design tokens (colors/palette), or the intent/chat-history behind it. Examples: "use the logo and color palette from @render-companion", "make radiant's count execution behave exactly like render-companion's, function only", "build this using the same auth setup as render-companion", "what styling does render use for the assignee selector". Locates, then optionally mirrors into the current/target repo and Playwright-verifies it. Referenced repos are never modified.
+description: Cross-project reference & reuse between local repos in your workspace (any repos listed in repos.json). Like Lovable's cross-project referencing but bound to LOCAL repos. Use when the user names a feature and a repo (often via @mention, e.g. "@render-companion") and wants to find or reuse some dimension of it: code/function, styling, behavior, hooks/data, routes, assets (logo/images/fonts), design tokens (colors/palette), or the intent/chat-history behind it. Examples: "use the logo and color palette from @render-companion", "make radiant's count execution behave exactly like render-companion's, function only", "build this using the same auth setup as render-companion", "what styling does render use for the assignee selector". Locates, then optionally mirrors into the current/target repo and Playwright-verifies it. Keeps an optional local store of past cases and reusable extracts, so the second lookup of the same pattern is nearly free. Referenced repos are never modified.
 ---
 
 # crossref
@@ -24,6 +24,40 @@ Below, the scripts are referred to by name (`locate.mjs`, `verify.mjs`); prefix 
 - **Local only.** Operate exclusively on local checkouts listed in `repos.json`. Never fetch from or push to remotes as part of a reference (cloning a not-yet-local repo on request is the one exception).
 - **Source repos are read-only.** Referenced projects remain unchanged — exactly like Lovable. Read, quote, and copy assets OUT of them, but never edit/move/delete inside a source repo. Only the **current/target** repo is written to.
 
+## The local knowledge store (optional)
+
+Crossref gets expensive when the same pattern is re-derived job after job. If `repos.json` has a
+top-level `store` path and that folder exists, treat it as this machine's crossref memory: read it
+**before** Step 2 and write to it **after** Step 5. If `store` is empty or missing, skip this whole
+section, nothing else changes.
+
+A store is just a folder of Markdown:
+
+```
+<store>/
+  README.md              what this is, and the read/write order
+  extracts/<repo>/<pattern>.md   verbatim, token-resolved, all-states specs
+  CASES.md + cases/      one entry per crossref job, newest first
+  DOSSIERS.md            per-repo analysis coverage, and which file to read first
+  SHARED-COMPONENTS.md   components a past mirror created, so you reuse them
+  PATTERNS.md            rules that each cost a correction last time
+  context/<repo>/        the screenshots that came with each request
+```
+
+**Before locating anything**, in this order: `extracts/` (a hit there is the whole answer and skips
+Step 2 and Step 3), then `DOSSIERS.md`, then `CASES.md`, then `SHARED-COMPONENTS.md`, then
+`PATTERNS.md`.
+
+**After finishing:** add a row to `CASES.md` recording the target with a `file:line`; save any
+expensive extraction to `extracts/<source-repo>/<pattern>.md`, dated; drop the request screenshots
+into `context/<repo>/`, because nothing else keeps them; register any new shared component; and add
+anything that bit you to `PATTERNS.md`. If you learned something structural about the source repo,
+write that into the repo's own `conventions.$comment` too. The store remembers the job, the
+`$comment` remembers the repo.
+
+To start one: create the folder, then set `"store": "<absolute path>"` at the top level of
+`repos.json`.
+
 ## Resolving `@mentions` and references
 The user may write `@<repo>`, plain names, aliases, or ports ("8080"), or just say "the same X as our existing app". Resolve all of these against `repos.json` (match `name` or any `aliases` entry). Multiple references in one prompt are allowed ("auth from @repoA and the form pattern from @repoB") — resolve each independently.
 
@@ -43,6 +77,11 @@ If a needed repo's `path` is empty, STOP and tell the user, offering to either c
 If feature, repo, or dimension is genuinely ambiguous, ask one concise clarifying question — otherwise proceed.
 
 ## Step 2 — Locate (fast, deterministic)
+
+If the store has an `extracts/` entry for this pattern, stop here and use it. Also note that a
+literal-string search can rank a **dead file first**: mock tables, style-reference blueprints and
+orphaned prototypes often repeat the very copy you searched for. Confirm a top hit is actually
+imported and reachable before quoting from it.
 Run the locator to rank candidate files before reading anything:
 ```
 node "<scripts path>/locate.mjs" "<repoPath>" <feature terms> --dim <dimension-folder|all>

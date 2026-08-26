@@ -89,6 +89,34 @@ You can ask for **just one** ("only the logic, not the styling") and it stays in
 
 ---
 
+## 🧠 Optional: give it a memory
+
+By default crossref works out the answer fresh every time. On a big codebase the same question comes
+back a lot ("make the table header match X", again), and re-deriving it is the slow part.
+
+Point it at a folder and it starts remembering:
+
+1. Make a folder anywhere, say `~/crossref-store`.
+2. Set `"store": "/absolute/path/to/crossref-store"` at the top of `repos.json`.
+
+From then on, crossref reads that folder before it searches and writes back to it when it finishes.
+It builds up:
+
+| File | What it saves you |
+|---|---|
+| `extracts/<repo>/<pattern>.md` | the full spec of a pattern, so the next mirror needs no searching at all |
+| `CASES.md` | what was already mirrored, where it landed, what went wrong first time |
+| `DOSSIERS.md` | how well each repo is understood, and which file to open first |
+| `SHARED-COMPONENTS.md` | components an earlier mirror created, so you reuse instead of duplicating |
+| `PATTERNS.md` | the mistakes worth not repeating |
+| `context/<repo>/` | the screenshots that came with each request, which nothing else keeps |
+
+Leave `store` empty and none of this happens. Nothing else about the skill changes.
+
+> 🔒 Keep the store outside this repo. It fills up with your own product screenshots and analysis.
+
+---
+
 ## 🧭 While you're working: reference another module
 
 You don't switch projects or copy files by hand. Stay in the project you're building and pull from any other registered repo in one line.
