@@ -1,28 +1,57 @@
 ---
 name: crossref
-description: Cross-project reference & reuse between local repos in your workspace (any repos listed in repos.json). Like Lovable's cross-project referencing but bound to LOCAL repos. Use when the user names a feature and a repo (often via @mention, e.g. "@render-companion") and wants to find or reuse some dimension of it: code/function, styling, behavior, hooks/data, routes, assets (logo/images/fonts), design tokens (colors/palette), or the intent/chat-history behind it. Examples: "use the logo and color palette from @render-companion", "make radiant's count execution behave exactly like render-companion's, function only", "build this using the same auth setup as render-companion", "what styling does render use for the assignee selector". Locates, then optionally mirrors into the current/target repo and Playwright-verifies it. Keeps an optional local store of past cases and reusable extracts, so the second lookup of the same pattern is nearly free. Referenced repos are never modified.
+description: Cross-project reference & reuse between local repos in your workspace (any repos listed in repos.json). Like Lovable's cross-project referencing but bound to LOCAL repos. Use whenever the user points at one app and says a feature should look, behave, or work like ANOTHER app's, however they phrase it, and usually with a screenshot attached: "make it exactly like the admin repo", "same toggle UI as in the other app", "this button like this from @design-system", "the heading needs to match exactly", "use the location column pattern from that repo". Also fires for "add this repo so I can crossref from it". Locates the source implementation, extracts it precisely enough to mirror without reopening the source, applies it to the target repo, and verifies with a side-by-side screenshot. Keeps an optional local store of past cases and reusable extracts, so the second lookup of the same pattern is nearly free. Referenced repos are never modified.
 ---
 
 # crossref
 
-Reference and reuse implementations across the **local** repos in your workspace — code, assets, design tokens, and the intent behind a feature — so features stay consistent and aren't rebuilt from scratch. This mirrors Lovable's cross-project referencing, but every repo is a local checkout and verification runs against the local dev servers.
+Reference and reuse implementations across the **local** repos in your workspace: code, styling,
+behavior, assets, design tokens, and the intent behind a feature, so features stay consistent and
+are not rebuilt from scratch. This mirrors Lovable's cross-project referencing, but every repo is a
+local checkout and verification runs against local dev servers.
 
 The mental model the user works in:
 
-> "I want the **<feature>** to be exactly like **<source repo>**'s, in terms of **<dimension>** — and that's it."
+> "I want the **<feature>** to be exactly like **<source repo>**'s, in terms of **<dimension>**, and
+> that's it."
 
-So every request decomposes into: **feature** + **source repo** + **dimension** + (optional) **target repo to apply it to**.
+Every request decomposes into: **feature** + **source repo** + **dimension(s)** + (usually) **target
+repo to apply it to**.
+
+## How these requests actually arrive
+
+Rarely as tidy `@mentions`. Overwhelmingly as **a screenshot plus a sentence**, with the repo named
+loosely:
+
+- "[screenshot] add a location column next to item, exactly like the inventory repo, the thumbnail
+  interaction and the +n more hover UI. **Make it exact.**"
+- "[screenshot] use the same toggle UI as the other app, in the creation modal."
+- "[screenshot] have the heading section like this, and the button in settings like this **from the
+  admin repo**."
+- "the heading needs to match exactly, icon, font size, font weight and spacing. **Make sure it's
+  exact.**"
+
+Read the screenshot as part of the spec: it tells you *which* instance of the feature and *which
+states* matter. Then treat "exact" literally. It is the acceptance test, and the user will re-open
+any gap ("the location UI is not matching").
 
 ## Script paths (resolve per-OS)
-The helper scripts live in this skill's own `scripts/` folder. Invoke them with the absolute path for the current OS:
+
+The helper scripts live in this skill's own `scripts/` folder. Invoke them with the absolute path
+for the current OS:
+
 - **Windows (PowerShell):** `node "$env:USERPROFILE\.claude\skills\crossref\scripts\locate.mjs" ...`
 - **macOS / Linux:** `node "$HOME/.claude/skills/crossref/scripts/locate.mjs" ...`
 
 Below, the scripts are referred to by name (`locate.mjs`, `verify.mjs`); prefix with the path above.
 
 ## Guardrails (always)
-- **Local only.** Operate exclusively on local checkouts listed in `repos.json`. Never fetch from or push to remotes as part of a reference (cloning a not-yet-local repo on request is the one exception).
-- **Source repos are read-only.** Referenced projects remain unchanged — exactly like Lovable. Read, quote, and copy assets OUT of them, but never edit/move/delete inside a source repo. Only the **current/target** repo is written to.
+
+- **Local only.** Operate exclusively on local checkouts listed in `repos.json`. Never fetch from or
+  push to remotes as part of a reference (cloning a not-yet-local repo on request is the one
+  exception).
+- **Source repos are read-only.** Read, quote, and copy assets OUT of them; never edit, move or
+  delete inside a source repo. Only the **current/target** repo is written to.
 
 ## The local knowledge store (optional)
 
@@ -58,73 +87,184 @@ write that into the repo's own `conventions.$comment` too. The store remembers t
 To start one: create the folder, then set `"store": "<absolute path>"` at the top level of
 `repos.json`.
 
-## Resolving `@mentions` and references
-The user may write `@<repo>`, plain names, aliases, or ports ("8080"), or just say "the same X as our existing app". Resolve all of these against `repos.json` (match `name` or any `aliases` entry). Multiple references in one prompt are allowed ("auth from @repoA and the form pattern from @repoB") — resolve each independently.
+## Step 0: Resolve the repos
 
-## Step 0 — Load the registry
-Read `repos.json` (sits next to this file in the skill folder). It maps repo names + aliases → local paths and records folder conventions. Resolve the repo(s) the user named.
+Read `repos.json` (it sits next to this file in the skill folder). Match the user's words against
+`name` or any `aliases` entry. Users write `@<repo>`, plain names, aliases, ports ("8080"), or just
+"the same X as our other app". Resolve all of these.
 
-**Conventions are per-repo.** Each repo MAY carry its own `conventions` block; merge it over the top-level `conventions` defaults and use the merged result for THAT repo. Repos with different layouts (different routes file, history location, styles path, no store, etc.) rely on this. Never assume one repo's layout for another — read the merged conventions first.
+**Conventions are per-repo.** Each repo MAY carry a `conventions` block; merge it over the top-level
+defaults and use the merged result for THAT repo. Read the repo's `$comment` first: it holds
+hard-won facts such as which entry file is live versus dead scaffolding, where the real feature code
+lives, the canonical style-reference file if there is one, and the styling mechanism if it is not
+plain Tailwind. Never assume one repo's layout applies to another.
 
-If a needed repo's `path` is empty, STOP and tell the user, offering to either clone it (`git clone <url>` from `repos.json`) or take a path they provide. Then write that path back into `repos.json` so it's remembered.
+If a needed repo's `path` is empty, STOP and offer to clone it (`git clone <url>` from `repos.json`)
+or take a path the user provides, then write that path back into `repos.json`.
 
-## Step 1 — Parse the request into the four parts
-- **feature** — the thing ("search", "cycle count execution", "assignee selector", "employees page").
-- **source repo** — the repo of truth ("like render-companion's…").
-- **dimension** — one of: `function/logic`, `styling`, `behavior/interaction`, `hooks/data`, `routes`, `structure`, `assets`, `tokens` (design tokens / colors / fonts), `intent` (the why, from chat history), or `full`. If the user said "in terms of function and that's it", dimension = function/logic only — respect the narrowing, do not drag in styling. "logo / color palette / images / fonts" → `assets` (+ `tokens` for palette).
-- **target repo** — present only if they want to apply/mirror ("make repoB's … like repoA's …"). A pure lookup has no target.
+## Step 1: Parse the request
 
-If feature, repo, or dimension is genuinely ambiguous, ask one concise clarifying question — otherwise proceed.
+- **feature**: the thing, as the user sees it on screen.
+- **source repo**: the repo of truth.
+- **dimension(s)**: one or more of `function/logic`, `styling`, `behavior/interaction`,
+  `hooks/data`, `routes`, `structure`, `assets`, `tokens`, `intent`, or `full`. **Combinations are
+  normal** ("structure + styling + behavior"). Extract everything asked for and nothing beyond it.
+  If the user narrows ("function only, that's it"), respect the narrowing absolutely.
+- **target repo**: usually the repo you are working in. A pure lookup has none.
 
-## Step 2 — Locate (fast, deterministic)
+Multiple references in one prompt are common ("heading like repo A, button like repo B"). Resolve
+and dispatch each independently.
 
-If the store has an `extracts/` entry for this pattern, stop here and use it. Also note that a
-literal-string search can rank a **dead file first**: mock tables, style-reference blueprints and
-orphaned prototypes often repeat the very copy you searched for. Confirm a top hit is actually
-imported and reachable before quoting from it.
-Run the locator to rank candidate files before reading anything:
+## Step 2: Locate, search the literal string you can SEE
+
+If the store has an `extracts/` entry for this pattern, stop here and use it.
+
+Otherwise the fastest, most reliable locator is an exact-substring search for copy visible in the
+screenshot: a heading, button label, column header, or empty-state sentence.
+
 ```
-node "<scripts path>/locate.mjs" "<repoPath>" <feature terms> --dim <dimension-folder|all>
+node "<locate.mjs path>" <repo-name-or-alias> --text "Track stock levels"
 ```
-Map dimension → `--dim`: function/behavior/structure → `components` (or `all`), hooks/data → `hooks`, routes → `routes`, styling → `styles` or `components`. For `assets` (hash-named files), don't rely on the locator — instead grep the feature's component for `import ... from "@/assets/..."` / `src="..."` to find which files it uses. For `tokens`, read `tailwind.config.ts` + `src/styles`. For `intent`, read the source repo's chat-history file (see `conventions.history` in `repos.json`, e.g. `.lovable/plan.md`).
 
-## Step 3 — Extract via the cross-ref subagent
-Dispatch the **`cross-ref`** subagent (Agent tool, `subagent_type: "cross-ref"`) with `repoPath`, `feature`, and `dimension`. It returns a structured extract (entry file:line, supporting files, quoted code, dependencies to replicate).
+This accepts a **name or alias**, not just a path. Fall back to ranked term search when there is no
+stable visible string:
 
-- **Lookup only** → one subagent (source repo). Relay its findings.
-- **Mirror request** → dispatch **two subagents in parallel, in one message** (source repo + target repo, same feature + dimension) so you get both the source-of-truth extract and the target's current state to diff against.
-
-## Step 4 — Report or apply
-- **Lookup:** present the extract concisely — where it lives (`file:line`), the requested dimension quoted, and dependencies. Don't pad with adjacent concerns the user didn't ask for.
-- **Mirror (writes only to the target repo):** diff source vs. target on that dimension only, list precisely what differs, then make the target match — touching only that dimension (e.g. for "function only", port handlers/logic/hooks but leave the target's styling and markup intact). Note any dependency the target lacks (a missing hook, package, Supabase table, design token) and add or flag it. Verify imports resolve. Report what changed as `file:line`.
-  - **assets:** copy the actual file(s) from `<source>/src/assets` or `<source>/public` into the matching target folder (keep or sensibly rename the hash filename), then update the target's import/`src` references to point at the copied file. Confirm the file landed.
-  - **tokens:** port the relevant `tailwind.config.ts` theme keys and `src/styles` CSS vars; reuse existing target token names where they already exist rather than duplicating.
-  - **intent:** use the source's chat-history file to reproduce the *requirement and decisions*, not just the code shape — so behavior matches what was actually intended.
-
-## Step 5 — Verify with Playwright (for mirrors, and lookups when behavior is in question)
-Confirm the result actually renders/behaves in the **running local app**, not just in source. Use the target repo's own Playwright via the helper (it borrows `node_modules/playwright` from the repo):
 ```
-node "<scripts path>/verify.mjs" "<targetRepoPath>" <baseURL> <route> --expect "Some Text" --shot ./out.png
+node "<locate.mjs path>" <repo-name-or-alias> location column --dim components
 ```
-- `baseURL` = the repo's dev URL from `repos.json` (e.g. `http://localhost:8080`).
-- If the dev server isn't running, tell the user to start it (`bun dev` / `npm run dev`) — on Claude Code, suggest the `! ` prefix so its output lands in the session.
-- The first verification in a given repo may pause to auto-install the Playwright chromium browser (~280MB, one-time per Playwright version). `verify.mjs` handles this itself; just let it finish.
-- Use `--expect` for text that should appear, `--click "<selector>"` to exercise an interaction, `--shot` to capture a screenshot you can compare against the source app's same route. Report PASS/FAIL and any console/page errors the verifier surfaces.
-- Run from PowerShell on Windows. If you must use git-bash, prefix with `MSYS_NO_PATHCONV=1` so a leading-`/` route argument isn't mangled into a Windows path.
+
+`--dim` roots come from that repo's merged `conventions`, so the same flag correctly searches a
+different folder in each repo. Dimension to `--dim`: function/behavior/structure to `components`,
+hooks/data to `hooks`, routes to `routes`, styling to `styles` or `components`, tokens to `tokens`.
+For `assets`, grep the feature's component for `@/assets` or `src="…"` instead. For `intent`, read
+the source's `history` path from its conventions.
+
+**A literal search can rank a dead file first.** Mock tables, style-reference blueprints and
+orphaned prototypes repeat the very copy you searched for, and often score higher than the live page
+because they repeat it more. Confirm a top hit is actually imported and reachable before quoting
+from it.
+
+## Step 3: Dispatch the `cross-ref` subagent
+
+Use the Agent tool with `subagent_type: "cross-ref"`. It runs in the **background**, so while it
+works, map the *target* side yourself: where the feature will land, and what tokens and primitives
+the target already has. That parallelism is the point.
+
+- **Lookup only**: one subagent on the source repo.
+- **Mirror**: dispatch source and target subagents **in one message** when the target's current
+  implementation is non-trivial. For a greenfield addition, explore the target inline.
+
+Dispatch template (fill the brackets; keep the closing rules verbatim):
+
+```
+Repo: <name or absolute path>   (resolve via repos.json if the path is wrong)
+Feature: <what the user sees, described the way it looks on screen. Include
+         distinguishing copy, icons, and the states visible in the screenshot>
+Dimension: <the requested dimension(s), and nothing else>
+
+Extract:
+1. <numbered, specific asks: the exact labels/keys/order, the layout, the
+   sizes, the states, the data shape, whatever this dimension needs>
+
+Rules:
+- Quote code VERBATIM with file:line. Do not paraphrase user-facing strings,
+  class names, keys, or column order. These get copied literally.
+- Report the styling MECHANISM you actually find (Tailwind classes, inline
+  style objects, injected <style>, CSS modules). Do not assume Tailwind.
+- Resolve every CSS variable / token to its concrete value from the repo's
+  own stylesheet, and give BOTH (token name + resolved value).
+- Cover every state: default, hover, active/pressed, focus, selected,
+  disabled, loading, empty, error, whichever exist.
+- Include animations/transitions: durations, easings, keyframes, and what
+  triggers them, quoted verbatim and with the file they live in.
+- Make it complete enough to mirror without opening this repo again.
+- Do not modify anything.
+```
+
+Those rules are not boilerplate. Each was added after the corresponding gap bit. The "do not assume
+Tailwind" rule exists because one repo's palette extraction came back with *"Critical up-front
+correction: this app does not use Tailwind for this UI"*, having styled its whole builder with
+inline style objects and an injected stylesheet.
+
+## Step 4: Report or apply
+
+- **Lookup:** present the extract concisely, `file:line`, the requested dimension, dependencies. No
+  padding.
+- **Mirror (writes only to the target repo):** diff source against target on the requested dimension
+  only, then make the target match, touching only that dimension. For "function only", port
+  handlers, logic and hooks, and leave the target's styling and markup intact.
+
+**Translate tokens, do not transplant them.** Repos have different token systems, and a target app
+may be on a completely different brand colour. Take the source's *resolved concrete values*, then
+re-express them in the **target's own token names**, reusing tokens the target already has. Copying
+source token names produces silent misses.
+
+**Match the target's conventions, not the source's.** If the target styles with inline objects, port
+the recipe as inline objects. Adapt shadcn primitives to whatever primitive the target already uses.
+And if the target has a design-discipline lint or test, a copy-pasted raw value will fail it, so
+translate before you paste.
+
+Also: **assets**, copy the file from the source's assets or public folder into the target and rewire
+imports. **tokens**, port theme keys and CSS vars, reusing existing target names. **intent**, use the
+source's plan or memory file to reproduce the requirement and the decisions, not just the code shape.
+
+After mirroring, check the change against the **target's own** neighbouring UI. Past mirrors have
+landed correct against the source and still looked wrong on the page they landed on, because a
+sibling control in the target followed a different pattern. If a mirrored pattern should become
+shared, say so. Users often ask for exactly that ("I want that to be a global component").
+
+## Step 5: Verify side by side (default for mirrors, not optional)
+
+"Exact" is a visual claim, so close it with a visual check. Screenshot the **source** route and the
+**target** route at the same viewport, compare, then report the comparison:
+
+```
+node "<verify.mjs path>" "<repoPath>" <baseURL> <route> --expect "Some Text" --click "<selector>" --shot ./out.png
+```
+
+- `baseURL` is that repo's `dev` port from `repos.json`, but **ports drift** when an app is moved
+  because a port was taken. Confirm what is actually listening before trusting the registry.
+- If a dev server is not running, ask the user to start it (`npm run dev`). In Claude Code, suggest
+  the `! ` prefix so the output lands in the session.
+- Use `--click` to reach states behind an interaction (hover cards, modals, tabs). Those are usually
+  where "exact" fails.
+- The first run in a repo may pause to install Playwright's chromium (about 280MB, one time). Let it
+  finish.
+- On Windows, run from PowerShell. From a Git Bash tool, prefix `MSYS_NO_PATHCONV=1` so a leading
+  `/` route is not mangled into a Windows path.
+- Report PASS or FAIL plus any console and page errors, and say plainly what still differs rather
+  than declaring a match you did not see.
 
 ## Dimension boundaries (respect these)
+
 | dimension | include | exclude |
 |---|---|---|
 | function / logic | handlers, computation, data flow, control flow | className strings, visual markup |
-| styling | Tailwind/CSS, layout, variants, responsive | business logic, data fetching |
-| behavior / interaction | events, state transitions, loading/empty/error, debounce/optimistic | static layout, unrelated logic |
-| hooks / data | custom hooks, react-query, Supabase calls, store slices | presentation |
+| styling | classes/inline styles/CSS, layout, variants, responsive, **all states**, transitions | business logic, data fetching |
+| behavior / interaction | events, state transitions, loading/empty/error, debounce/optimistic, hover and click affordances | static layout, unrelated logic |
+| hooks / data | custom hooks, react-query, backend calls, store slices, **the record type/shape** | presentation |
 | routes | path, params, nesting, rendered component | component internals |
-| structure | JSX/component tree, composition | styling details, logic bodies |
-| assets | image/SVG/font files + their import refs | logic, layout |
-| tokens | Tailwind theme + CSS vars (colors, fonts, spacing) | component code |
-| intent | requirement & decisions from the chat-history file | unrelated entries |
+| structure | JSX/component tree, composition, exact labels and column order | styling details, logic bodies |
+| assets | image/SVG/font files plus their import refs | logic, layout |
+| tokens | theme entries and CSS vars (colors, fonts, spacing), token name **and** resolved value | component code |
+| intent | requirement and decisions from the repo's plan/memory file | unrelated entries |
+
+## Adding a repo to the registry
+
+Often the flow is a downloaded zip rather than a clone: *"run this repo locally only so I can
+crossref from it."* Unpack it somewhere sensible, install, confirm it boots, then add an entry
+(`name`, `path`, `url`, empty for local-only, `dev`, `aliases`).
+
+After the first real extraction from a new repo, **write a `conventions` block back into
+`repos.json`**, including a `$comment` naming: the live entry and routing file (and any dead
+scaffolding that looks live), where the real feature code lives, the canonical style-reference file
+if there is one, and the styling mechanism if it is not plain Tailwind. That block is what makes the
+second lookup cheap. The existing entries are worth reading before you write a new one.
 
 ## Notes
-- Tuned for Vite + React + TS + Tailwind + shadcn + Supabase apps (Lovable-style): components are kebab-case files in `src/app/components` with PascalCase exports, routes in `src/app/App.tsx`, data in `src/hooks`, state in `src/store`. Adjust `conventions` in `repos.json` for other layouts.
-- To add a repo: add an entry (name, path, url, aliases) to `repos.json`. The skill is not hard-coded to any specific repos.
+
+- These repos are often Vite + React + TS + Tailwind + shadcn, but not always: one may be a
+  different framework with a legacy prototype, another may be on a different Tailwind major with no
+  config file at all. Verify per repo, never assume.
+- A source repo does not have to be in the registry to be referenced (an open-source repo checked
+  out locally works too), but registering it pays for itself on the second use.
